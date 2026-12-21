@@ -242,9 +242,14 @@ def main():
     # 7. Train with class weighting
     # --------------------------------------------------
 
+    weight_label = "weighted" if use_class_weights else "unweighted"
+
     with mlflow.start_run(
-        run_name=f"ticketrouter-fasttext-{"weighted" if use_class_weights else "unweighted"}-dim{tp["dim"]}-ng{fp["ngrams"]}"
+        run_name=f"ticketrouter-fasttext-{weight_label}-dim{tp['dim']}-ng{fp['ngrams']}"
     ):
+    #with mlflow.start_run(
+    #    run_name=f"ticketrouter-fasttext-{"weighted" if use_class_weights else "unweighted"}-dim{tp["dim"]}-ng{fp["ngrams"]}"
+    #):
 
         mlflow.log_params({
             "data_source": dp["source"],
