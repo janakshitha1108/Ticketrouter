@@ -14,7 +14,7 @@ API_URL = os.getenv(
     "https://ticketrouter-api.onrender.com/api/tickets"
 )
 
-REFERENCE_PATH = "data/prepared/train.csv"
+REFERENCE_PATH = "reference_monitoring.csv"
 REPORT_DIR = "reports"
 
 
@@ -63,13 +63,20 @@ def fetch_production_tickets():
 def run_monitoring():
     os.makedirs(REPORT_DIR, exist_ok=True)
 
-    reference_raw = pd.read_csv(REFERENCE_PATH)
+    # Load the privacy-safe baseline artifact.
+    # This file is committed to GitHub and requires no DVC access.
+    reference = pd.read_csv(REFERENCE_PATH)
 
-    reference = build_monitoring_features(
-        reference_raw,
-        text_column="text",
-        queue_column="label"
-    )
+    required_columns = {"text_length", "word_count", "queue"}
+    if not required_columns.issubset(reference.columns):
+        raise ValueError(
+            f"Reference dataset missing columns: "
+            f"{required_columns - set(reference.columns)}"
+        )
+
+    reference["text_length"] = reference["text_length"].astype("float64")
+    reference["word_count"] = reference["word_count"].astype("float64")
+    reference["queue"] = reference["queue"].astype(str)
 
     production_raw = fetch_production_tickets()
 
