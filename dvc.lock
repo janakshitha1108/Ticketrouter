@@ -72,10 +72,18 @@ stages:
     outs:
     - path: metrics/fasttext.json
       hash: md5
+<<<<<<< Updated upstream
       md5: ae34ee92603c0aed8aa376c0e1e4c3c4
       size: 237
     - path: models
       hash: md5
       md5: c769ffc29a35b69c360ca59edf70045e.dir
+=======
+      md5: 5c7ba5e36a3773e49218727db5956704
+      size: 237
+    - path: models
+      hash: md5
+      md5: f2a4823302d62644dfa7907d904b98c3.dir
+>>>>>>> Stashed changes
       size: 81858027
       nfiles: 4
