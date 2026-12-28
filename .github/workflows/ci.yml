@@ -93,13 +93,12 @@ jobs:
           gh release download model-v1.0.0 \
             --repo "$GITHUB_REPOSITORY" \
             --pattern "ticketrouter-model-v1.zip" \
-            --dir release
-
-- name: Extract production model
-  run: |
-    rm -rf models
-    unzip -o release/ticketrouter-model-v1.zip -d .
-    ls -lh models/
+            --dir relea
+                - name: Extract production model
+        run: |
+          rm -rf models
+          unzip -o release/ticketrouter-model-v1.zip -d .
+          ls -lh models/
           test -f models/config.json
           test -f models/model.pt
           test -f models/featurizer.json
