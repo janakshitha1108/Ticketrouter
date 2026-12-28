@@ -82,19 +82,20 @@ jobs:
       - frontend-ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
-    steps:
-      - name: Checkout repository
+          - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Download production model release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          mkdir -p release
           gh release download model-v1.0.0 \
             --repo "$GITHUB_REPOSITORY" \
             --pattern "ticketrouter-model-v1.zip" \
-            --dir relea
-                - name: Extract production model
+            --dir release
+
+      - name: Extract production model
         run: |
           rm -rf models
           unzip -o release/ticketrouter-model-v1.zip -d .
@@ -102,7 +103,6 @@ jobs:
           test -f models/config.json
           test -f models/model.pt
           test -f models/featurizer.json
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
