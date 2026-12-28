@@ -95,11 +95,11 @@ jobs:
             --pattern "ticketrouter-model-v1.zip" \
             --dir release
 
-      - name: Extract production model
-        run: |
-          mkdir -p models
-          unzip -o release/ticketrouter-model-v1.zip -d models
-
+- name: Extract production model
+  run: |
+    rm -rf models
+    unzip -o release/ticketrouter-model-v1.zip -d .
+    ls -lh models/
           test -f models/config.json
           test -f models/model.pt
           test -f models/featurizer.json
