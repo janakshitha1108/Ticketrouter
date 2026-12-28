@@ -42,7 +42,7 @@ def build_monitoring_features(
 
 
 def fetch_production_tickets():
-    response = requests.get(API_URL, timeout=60)
+    response = requests.get(API_URL, timeout=180)
     response.raise_for_status()
 
     tickets = response.json().get("tickets", [])
