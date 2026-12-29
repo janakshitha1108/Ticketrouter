@@ -83,8 +83,8 @@ def create_ticket(ticket: TicketCreate):
     )
 
     with get_connection() as connection:
-        cursor = connection.execute(
-            """
+
+        insert_query = """
             INSERT INTO tickets (
                 subject, description, customer_name,
                 customer_email, priority, predicted_queue,
@@ -92,24 +92,33 @@ def create_ticket(ticket: TicketCreate):
                 needs_review, model_version, inference_latency_ms
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                ticket.subject,
-                ticket.description,
-                ticket.customer_name,
-                ticket.customer_email,
-                ticket.priority,
-                prediction["predicted_queue"],
-                prediction["confidence"],
-                json.dumps(prediction["top_predictions"]),
-                assigned_queue,
-                int(needs_review),
-                prediction["model_version"],
-                prediction["inference_latency_ms"],
-            ),
+        """
+
+        params = (
+            ticket.subject,
+            ticket.description,
+            ticket.customer_name,
+            ticket.customer_email,
+            ticket.priority,
+            prediction["predicted_queue"],
+            prediction["confidence"],
+            json.dumps(prediction["top_predictions"]),
+            assigned_queue,
+            int(needs_review),
+            prediction["model_version"],
+            prediction["inference_latency_ms"],
         )
 
-        ticket_id = cursor.lastrowid
+        if getattr(connection, "is_postgres", False):
+            cursor = connection.execute(
+                insert_query + " RETURNING id",
+                params,
+            )
+            ticket_id = cursor.fetchone()["id"]
+        else:
+            cursor = connection.execute(insert_query, params)
+            ticket_id = cursor.lastrowid
+
         ticket_number = f"TKT-{ticket_id:06d}"
 
         connection.execute(
@@ -277,23 +286,45 @@ def report_summary():
             FROM tickets
         """).fetchone()
 
-        resolution = connection.execute("""
-            SELECT AVG(
-                (julianday(resolved_at) - julianday(created_at)) * 24
-            ) AS average_resolution_hours
-            FROM tickets
-            WHERE resolved_at IS NOT NULL
-        """).fetchone()
+        if getattr(connection, "is_postgres", False):
 
-        daily = connection.execute("""
-            SELECT
-                DATE(created_at) AS date,
-                COUNT(*) AS ticket_count
-            FROM tickets
-            WHERE created_at >= DATE('now', '-6 days')
-            GROUP BY DATE(created_at)
-            ORDER BY date
-        """).fetchall()
+            resolution = connection.execute("""
+                SELECT AVG(
+                    EXTRACT(EPOCH FROM (resolved_at - created_at)) / 3600.0
+                ) AS average_resolution_hours
+                FROM tickets
+                WHERE resolved_at IS NOT NULL
+            """).fetchone()
+
+            daily = connection.execute("""
+                SELECT
+                    DATE(created_at) AS date,
+                    COUNT(*) AS ticket_count
+                FROM tickets
+                WHERE created_at >= CURRENT_DATE - INTERVAL '6 days'
+                GROUP BY DATE(created_at)
+                ORDER BY date
+            """).fetchall()
+
+        else:
+
+            resolution = connection.execute("""
+                SELECT AVG(
+                    (julianday(resolved_at) - julianday(created_at)) * 24
+                ) AS average_resolution_hours
+                FROM tickets
+                WHERE resolved_at IS NOT NULL
+            """).fetchone()
+
+            daily = connection.execute("""
+                SELECT
+                    DATE(created_at) AS date,
+                    COUNT(*) AS ticket_count
+                FROM tickets
+                WHERE created_at >= DATE('now', '-6 days')
+                GROUP BY DATE(created_at)
+                ORDER BY date
+            """).fetchall()
 
     return {
         "summary": dict(totals),
